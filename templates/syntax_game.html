@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Syntax Game | For Fun</title>
+<style>
+body {
+    font-family: 'monospace', monospace;
+    background: linear-gradient(to right, #2c3e50, #4ca1af);
+    color: #fff;
+    text-align: center;
+    padding: 30px;
+}
+
+
+
+h2 {
+    font-size: 60px;
+    margin-bottom: 60px;
+}
+
+#buggy_code {
+    background: #1e1e1e;
+    padding: 15px;
+    border-radius: 8px;
+    font-size: 20px;
+    display: inline-block;
+    text-align: left;
+}
+
+textarea {
+    width: 70%;
+    height: 120px;
+    margin-top: 15px;
+    font-family: monospace;
+    font-size: 18px;
+    padding: 10px;
+    border-radius: 6px;
+    border: none;
+    resize: none;
+}
+
+button {
+    margin-top: 15px;
+    padding: 10px 20px;
+    font-size: 18px;
+    border: none;
+    border-radius: 6px;
+    background-color: #3498db;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background-color: #2980b9;
+}
+
+#result {
+    font-size: 20px;
+    margin-top: 15px;
+    height: 24px;
+}
+
+#score, #timer, #progress {
+    font-size: 20px;
+    margin: 8px;
+}
+</style>
+</head>
+<body>
+
+<h2>SYNTAX ERROR</h2>
+
+
+<div id="score">SCORE: 0</div>
+<div id="timer">TIME: 0 วินาที</div>
+<div id="progress">โจทย์: 0/0</div>
+
+
+<audio id="correct_sound" src="{{ url_for('static', filename='correct.mp3') }}"></audio>
+<audio id="wrong_sound" src="{{ url_for('static', filename='wrong.mp3') }}"></audio>
+
+
+<!-- <button onclick="playSound()">ลองเสียง</button>
+
+<script>
+function playSound() {
+  const sound = document.getElementById("correct_sound");
+  sound.currentTime = 0;
+  sound.play()
+    .then(() => console.log("✅ เล่นสำเร็จ"))
+    .catch(e => console.log("❌ เล่นไม่สำเร็จ:", e));
+}
+</script> -->
+
+
+<p id="hint"></p>   
+<pre id="buggy_code"></pre>
+<br>
+
+<textarea id="user_code" placeholder="แก้โค้ดตรงนี้..."></textarea>
+<br>
+<button onclick="checkAnswer()">ตรวจคำตอบ</button>
+
+<p id="result"></p>
+
+<script>
+let current_answer = "";
+let score = 0;
+let question_count = 0;
+let total_questions = 10; // กำหนดจำนวนโจทย์ทั้งหมด
+let startTime = Date.now();
+
+function updateTimer() {
+    let elapsed = Math.floor((Date.now() - startTime) / 1000);
+    document.getElementById("timer").innerText = "TIME: " + elapsed + " วินาที";
+}
+setInterval(updateTimer, 1000);
+
+function loadQuestion() {
+    if(question_count >= total_questions){
+        document.getElementById("buggy_code").innerText = "";
+        document.getElementById("hint").innerText = "🎉 จบชุดโจทย์! คะแนนสุดท้าย: " + score;
+        document.getElementById("progress").innerText = "";
+        document.getElementById("user_code").style.display = "none";
+        return;
+    }
+
+    fetch("/get_question")
+    .then(r => r.json())
+    .then(q => {
+        current_answer = q.answer;
+        document.getElementById("buggy_code").innerText = q.buggy;
+        document.getElementById("hint").innerText = "Hint: " + q.hint;
+        document.getElementById("user_code").value = "";
+        document.getElementById("result").innerText = "";
+        question_count++;
+        document.getElementById("progress").innerText = "โจทย์: " + question_count + "/" + total_questions;
+    });
+}
+
+function checkAnswer() {
+    let user_code = document.getElementById("user_code").value;
+    fetch("/check_answer", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({user_code: user_code, answer: current_answer})
+    })
+    .then(r => r.json())
+    .then(res => {
+        document.getElementById("result").innerText = res.msg;
+        if(res.ok){
+            score++;
+            document.getElementById("score").innerText = "คะแนน: " + score;
+            setTimeout(loadQuestion, 1000); // 1 วินาทีแล้วโหลดโจทย์ใหม่
+        }
+    });
+}
+
+// โหลดโจทย์แรก
+loadQuestion();
+</script>
+
+</body>
+</html>

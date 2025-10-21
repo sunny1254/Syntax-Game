@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>เกมต่อคำ</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <h2>🧩 เกมต่อคำ</h2>
+  <p>คำเริ่มต้น: <strong id="current">{{ start_word }}</strong></p>
+  <input id="word" placeholder="พิมพ์คำของมึง">
+  <button onclick="sendWord()">ส่ง</button>
+  <p id="result"></p>
+  <a href="/">⬅ กลับหน้าแรก</a>
+
+<script>
+function sendWord() {
+  let prev = document.getElementById("current").innerText;
+  let newWord = document.getElementById("word").value;
+  fetch("/check_word", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({prev: prev, new: newWord})
+  })
+  .then(r => r.json())
+  .then(res => {
+    document.getElementById("result").innerText = res.msg;
+    if (res.ok) {
+      document.getElementById("current").innerText = newWord;
+      document.getElementById("word").value = "";
+    }
+  });
+}
+</script>
+</body>
+</html>
